@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaveDesk – Login</title>
+<style>
+:root{--bg:#1e2126;--p:#252a31;--p2:#2d343d;--l:#39414c;--t:#d7dde5;--m:#8a95a3;--ac:#3b82f6;--dn:#ff5a5a;--up:#37c871}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#1a2a4a,#0a0d12 70%);color:var(--t);font:14px "Segoe UI",Tahoma,system-ui,sans-serif}
+.card{width:min(420px,92vw);background:#252a31ee;border:1px solid #39414c;border-radius:12px;padding:32px 28px;box-shadow:0 20px 60px #000a;backdrop-filter:blur(10px)}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,#3b82f6,#37c871);border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff}
+h1{margin:0;font-size:20px;font-weight:600}
+.sub{color:var(--m);font-size:12px;margin-bottom:24px}
+label{display:block;color:var(--m);font-size:11px;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}
+input{width:100%;background:#14171b;border:1px solid var(--l);color:var(--t);border-radius:6px;padding:11px 12px;font:inherit;margin-bottom:14px;transition:border-color .2s}
+input:focus{outline:none;border-color:var(--ac)}
+button{width:100%;background:linear-gradient(135deg,#3b82f6,#2d6fd6);border:0;color:#fff;padding:12px;border-radius:6px;font:600 14px "Segoe UI";cursor:pointer;transition:opacity .2s}
+button:hover{opacity:.9}
+button:disabled{opacity:.5;cursor:not-allowed}
+.err{color:var(--dn);font-size:12px;margin-bottom:12px;min-height:16px}
+.hint{color:var(--m);font-size:11px;text-align:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--l)}
+.hint code{background:#14171b;padding:2px 6px;border-radius:3px;color:#7fc7ff}
+</style>
+</head>
+<body>
+<form class="card" id="loginForm">
+  <div class="logo">
+    <div class="logo-icon">W</div>
+    <div><h1>WaveDesk</h1></div>
+  </div>
+  <div class="sub">Prop Challenge Terminal — Advanced Edition</div>
+  <label for="email">Email</label>
+  <input id="email" type="email" required autocomplete="username" placeholder="you@trader.com">
+  <label for="pass">Password</label>
+  <input id="pass" type="password" required autocomplete="current-password" placeholder="••••••••">
+  <div class="err" id="err"></div>
+  <button type="submit" id="btn">Sign in</button>
+  <div class="hint">Demo: <code>dksnext@trader.com</code> / <code>pro@12345</code></div>
+</form>
+<script>
+const ACCOUNTS = {
+  'dksnext@trader.com': { pass: 'pro@12345', name: 'DKS Trader', plan: 'pro' }
+};
+
+document.getElementById('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const pass  = document.getElementById('pass').value;
+  const err   = document.getElementById('err');
+  const btn   = document.getElementById('btn');
+  err.textContent = '';
+  
+  const acc = ACCOUNTS[email];
+  if (!acc || acc.pass !== pass) {
+    err.textContent = 'Invalid email or password.';
+    return;
+  }
+  
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  
+  // Create session token (base64 encoded, for demo only)
+  const token = btoa(JSON.stringify({ email, name: acc.name, plan: acc.plan, ts: Date.now() }));
+  sessionStorage.setItem('wd_token', token);
+  sessionStorage.setItem('wd_user', JSON.stringify({ email, name: acc.name, plan: acc.plan }));
+  
+  // Fetch config from server (API keys) then redirect
+  fetch('/api/config', { headers: { Authorization: 'Bearer ' + token } })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(cfg => {
+      sessionStorage.setItem('wd_cfg', JSON.stringify(cfg));
+      location.href = '/terminal';
+    })
+    .catch(() => {
+      // Fallback: still allow login, config fetch fails gracefully
+      sessionStorage.setItem('wd_cfg', JSON.stringify({ finnhub: '', twelve: '' }));
+      location.href = '/terminal';
+    });
+});
+</script>
+</body>
+</html>
