@@ -5,41 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WaveDesk MT – Pro Terminal</title>
 <style>
-:root{--bg:#0d1117;--p:#161b22;--p2:#1c2128;--l:#30363d;--t:#e6edf3;--m:#8b949e;--up:#3fb950;--dn:#f85149;--ac:#58a6ff;--wa:#d29922;--gd:#d4a72c}
+:root{--bg:#0a0e14;--p:#0d1117;--p2:#151b23;--p3:#1c2128;--l:#2d333b;--t:#e6edf3;--m:#8b949e;--up:#3fb950;--dn:#f85149;--ac:#58a6ff;--wa:#d29922;--gd:#d4a72c;--purple:#a78bfa;--cyan:#22d3ee;--pink:#f472b6}
 *{box-sizing:border-box}
-body{margin:0;height:100vh;background:#000;color:var(--t);font:12px "Segoe UI",Tahoma,system-ui,sans-serif;overflow:hidden;font-variant-numeric:tabular-nums}
+body{margin:0;height:100vh;background:#000;color:var(--t);font:12px "Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;overflow:hidden;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
 .app{display:grid;height:100%;gap:1px;background:var(--l);grid-template-columns:280px minmax(0,1fr) 300px;grid-template-rows:40px minmax(0,1fr) 240px;grid-template-areas:"b b b" "l c r" "x x x"}
 #bar,#left,#box,#right{background:var(--p)}
 #bar{grid-area:b;display:flex;align-items:center;gap:4px;padding:0 8px;overflow-x:auto;white-space:nowrap}
 #bar::-webkit-scrollbar{height:0}
 #bar .sep{width:1px;height:22px;background:var(--l);margin:0 6px;flex-shrink:0}
-.ib,.tfb{background:none;border:1px solid transparent;color:var(--t);height:30px;min-width:30px;padding:0 8px;border-radius:4px;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.ib,.tfb{background:none;border:1px solid transparent;color:var(--t);height:30px;min-width:30px;padding:0 8px;border-radius:6px;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
 .ib:hover,.tfb:hover{background:var(--p2)}.ib.on,.tfb.on{background:#1f6feb33;border-color:#1f6feb;color:var(--ac)}
 .ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sp{flex:1;min-width:20px}
-.dot{width:8px;height:8px;border-radius:50%;background:#555}.dot.live{background:var(--up)}.dot.wait{background:var(--wa)}.dot.err{background:var(--dn)}.dot.sim{background:#a78bfa}
-details{position:relative;flex-shrink:0}summary{list-style:none;cursor:pointer;padding:6px 10px;background:var(--p2);border-radius:4px;font-size:12px}
-.pop{position:absolute;right:0;top:36px;width:320px;background:var(--p2);border:1px solid var(--l);border-radius:8px;padding:14px;display:none;gap:8px;z-index:20;box-shadow:0 12px 30px #000a}
+.dot{width:8px;height:8px;border-radius:50%;background:#555}.dot.live{background:var(--up)}.dot.wait{background:var(--wa)}.dot.err{background:var(--dn)}.dot.sim{background:var(--purple)}
+details{position:relative;flex-shrink:0}summary{list-style:none;cursor:pointer;padding:6px 10px;background:var(--p2);border-radius:6px;font-size:12px;transition:background .15s}
+summary:hover{background:var(--l)}
+.pop{position:absolute;right:0;top:36px;width:340px;background:var(--p2);border:1px solid var(--l);border-radius:10px;padding:16px;display:none;gap:10px;z-index:20;box-shadow:0 16px 40px #000c}
 details[open] .pop{display:grid}
-.pop label{color:var(--m);font-size:11px}.pop .chk{display:flex;gap:6px;align-items:center;color:var(--t)}
-input,select{background:#0d1117;border:1px solid var(--l);color:var(--t);border-radius:4px;padding:6px 8px;font:inherit;width:100%}
-.pop input[type=checkbox]{width:auto}
-button.bt{background:var(--l);border:0;color:var(--t);padding:7px 12px;border-radius:4px;cursor:pointer;font:inherit}button.bt:hover{background:#484f58}
+.pop label{color:var(--m);font-size:11px}.pop .chk{display:flex;gap:8px;align-items:center;color:var(--t);padding:4px 0}
+input,select{background:#0d1117;border:1px solid var(--l);color:var(--t);border-radius:6px;padding:6px 8px;font:inherit;width:100%;transition:border-color .15s}
+input:focus,select:focus{border-color:var(--ac);outline:none}
+.pop input[type=checkbox]{width:auto;accent-color:var(--ac)}
+button.bt{background:var(--l);border:0;color:var(--t);padding:8px 14px;border-radius:6px;cursor:pointer;font:inherit;transition:background .15s}
+button.bt:hover{background:#484f58}
 :focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 
 /* Left panel */
 #left{grid-area:l;display:flex;flex-direction:column;overflow:hidden}
-.ph{background:var(--p2);padding:6px 10px;font-weight:600;color:var(--m);border-bottom:1px solid var(--l);display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.3px;flex-shrink:0}
-.ph button{background:none;border:0;color:var(--m);cursor:pointer;font-size:14px;padding:0 4px}
+.ph{background:var(--p2);padding:7px 10px;font-weight:600;color:var(--m);border-bottom:1px solid var(--l);display:flex;align-items:center;justify-content:space-between;font-size:11px;letter-spacing:.5px;flex-shrink:0;text-transform:uppercase}
+.ph button{background:none;border:0;color:var(--m);cursor:pointer;font-size:16px;padding:0 4px;transition:color .15s}
 .ph button:hover{color:var(--ac)}
 #mw-search{padding:6px 8px;border-bottom:1px solid var(--l);flex-shrink:0}
 #mw-search input{font-size:11px;padding:5px 8px}
 #mw{overflow:auto;flex-shrink:1;max-height:50%}
+#mw::-webkit-scrollbar{width:6px}
+#mw::-webkit-scrollbar-thumb{background:var(--l);border-radius:3px}
 #mw table{width:100%;border-collapse:collapse}
 #mw td,#mw th{padding:5px 8px;text-align:right;font-size:11px}
 #mw th{color:var(--m);font-weight:400;position:sticky;top:0;background:var(--p2);z-index:1}
 #mw td:first-child,#mw th:first-child{text-align:left}
-#mw tr.r{cursor:pointer}
+#mw tr.r{cursor:pointer;transition:background .1s}
 #mw tr.r:hover{background:var(--p2)}#mw tr.on{background:#1f6feb44;border-left:2px solid var(--ac)}
 #mw .spark{width:40px;height:16px;vertical-align:middle}
 #mw .rm{background:none;border:0;color:var(--m);cursor:pointer;font-size:11px;padding:0 2px;visibility:hidden}
@@ -53,89 +58,95 @@ button.bt{background:var(--l);border:0;color:var(--t);padding:7px 12px;border-ra
 .mt span:first-child{color:var(--m);font-size:11px}
 .mt span:last-child{font-weight:600;font-size:11px}
 .bar{height:6px;background:#0d1117;border-radius:3px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;transition:width .3s}
-#banner{display:none;margin:0 0 10px;padding:8px;border-radius:4px;background:#3a2a07;border:1px solid var(--wa);color:var(--wa);font-weight:600;font-size:11px}
+.bar i{display:block;height:100%;width:0;transition:width .3s;border-radius:3px}
+#banner{display:none;margin:0 0 10px;padding:8px 10px;border-radius:6px;background:#3a2a07;border:1px solid var(--wa);color:var(--wa);font-weight:600;font-size:11px}
 
 /* Chart */
 main{grid-area:c;position:relative;background:#000;min-height:0;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #oc{position:absolute;left:8px;top:32px;display:flex;flex-direction:column;gap:4px;z-index:3;max-width:340px}
-#oc .row{display:flex;gap:4px;align-items:stretch;background:#0d1117ee;border:1px solid var(--l);border-radius:6px;padding:4px;backdrop-filter:blur(6px)}
-#oc .row select,#oc .row input{background:#0d1117;border:1px solid var(--l);color:var(--t);font-size:11px;padding:4px 6px;border-radius:3px}
-#oc button{border:0;cursor:pointer;color:#fff;padding:6px 12px;font:600 11px "Segoe UI";border-radius:3px;display:grid;line-height:1.15;text-align:center;min-width:64px}
+#oc .row{display:flex;gap:4px;align-items:stretch;background:#0d1117ee;border:1px solid var(--l);border-radius:8px;padding:4px;backdrop-filter:blur(8px)}
+#oc .row select,#oc .row input{background:#0d1117;border:1px solid var(--l);color:var(--t);font-size:11px;padding:4px 6px;border-radius:4px}
+#oc button{border:0;cursor:pointer;color:#fff;padding:6px 12px;font:600 11px "Segoe UI";border-radius:4px;display:grid;line-height:1.15;text-align:center;min-width:64px;transition:background .15s}
 #oc button b{font:600 13px "Segoe UI"}
 #sell{background:#da3633}#sell:hover{background:#f85149}
 #buy{background:#238636}#buy:hover{background:#2ea043}
 #oc button:disabled{opacity:.4;cursor:not-allowed}
 #oc .pnl{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:10px;color:var(--m)}
-#oc .pnl div{background:#0d1117ee;border:1px solid var(--l);border-radius:3px;padding:3px 6px;text-align:center}
+#oc .pnl div{background:#0d1117ee;border:1px solid var(--l);border-radius:4px;padding:3px 6px;text-align:center}
 #oc .pnl b{color:var(--t);font-size:11px}
-#msg{position:absolute;left:8px;bottom:8px;color:var(--wa);font-size:12px;z-index:3;background:#0d1117cc;padding:3px 8px;border-radius:3px}
+#msg{position:absolute;left:8px;bottom:8px;color:var(--wa);font-size:12px;z-index:3;background:#0d1117cc;padding:4px 10px;border-radius:4px;backdrop-filter:blur(4px)}
 #zoom-bar{position:absolute;right:8px;bottom:8px;display:flex;gap:4px;z-index:3;flex-direction:column}
-#zoom-bar button{width:32px;height:32px;background:#1c2128cc;border:1px solid var(--l);color:var(--t);border-radius:4px;cursor:pointer;font-size:16px;display:grid;place-items:center}
+#zoom-bar button{width:32px;height:32px;background:#1c2128cc;border:1px solid var(--l);color:var(--t);border-radius:6px;cursor:pointer;font-size:16px;display:grid;place-items:center;transition:background .15s;backdrop-filter:blur(4px)}
 #zoom-bar button:hover{background:var(--l)}
-#close-timer{position:absolute;right:8px;top:8px;background:#0d1117cc;border:1px solid var(--l);border-radius:4px;padding:4px 10px;font-size:11px;color:var(--m);z-index:3;display:flex;gap:8px;align-items:center}
+#close-timer{position:absolute;right:8px;top:8px;background:#0d1117cc;border:1px solid var(--l);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--m);z-index:3;display:flex;gap:8px;align-items:center;backdrop-filter:blur(4px)}
 #close-timer b{color:var(--t);font-size:13px;font-variant-numeric:tabular-nums}
-#close-timer.warn b{color:var(--wa)}
+#close-timer.warn b{color:var(--wa);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 
 /* Right panel */
 #right{grid-area:r;display:flex;flex-direction:column;overflow:hidden}
 #order-panel{padding:10px;border-bottom:1px solid var(--l);overflow-y:auto;max-height:55%}
-.op-tabs{display:flex;margin-bottom:8px;background:var(--p2);border-radius:4px;padding:2px}
-.op-tabs button{flex:1;background:none;border:0;color:var(--m);padding:5px;cursor:pointer;font:inherit;font-size:11px;border-radius:3px}
+.op-tabs{display:flex;margin-bottom:10px;background:var(--p2);border-radius:6px;padding:2px}
+.op-tabs button{flex:1;background:none;border:0;color:var(--m);padding:6px;cursor:pointer;font:inherit;font-size:11px;border-radius:4px;transition:all .15s}
 .op-tabs button.on{background:var(--l);color:var(--t)}
-.op-row{display:flex;justify-content:space-between;margin-bottom:6px;align-items:center}
+.op-row{display:flex;justify-content:space-between;margin-bottom:8px;align-items:center}
 .op-row label{color:var(--m);font-size:11px}
 .op-row input,.op-row select{width:120px;text-align:right}
-.op-btn{width:100%;padding:10px;border:0;border-radius:4px;cursor:pointer;font:600 13px "Segoe UI";color:#fff;margin-top:6px}
+.op-btn{width:100%;padding:10px;border:0;border-radius:6px;cursor:pointer;font:600 13px "Segoe UI";color:#fff;margin-top:6px;transition:background .15s}
 .op-btn.buy{background:#238636}.op-btn.buy:hover{background:#2ea043}
 .op-btn.sell{background:#da3633}.op-btn.sell:hover{background:#f85149}
 .op-btn:disabled{opacity:.4;cursor:not-allowed}
-#risk-calc{background:var(--p2);border-radius:4px;padding:8px;margin-top:8px;font-size:11px}
-#risk-calc .r{display:flex;justify-content:space-between;margin-bottom:3px}
+#risk-calc{background:var(--p2);border-radius:6px;padding:10px;margin-top:8px;font-size:11px}
+#risk-calc .r{display:flex;justify-content:space-between;margin-bottom:4px}
+#risk-calc .r:last-child{margin-bottom:0}
 #risk-calc .r b{color:var(--t)}
 #risk-calc .warn{color:var(--wa)}
 #positions-mini{padding:8px;overflow-y:auto;flex:1}
-.pos-item{background:var(--p2);border-radius:4px;padding:6px 8px;margin-bottom:6px;font-size:11px;border-left:3px solid}
+.pos-item{background:var(--p2);border-radius:6px;padding:8px 10px;margin-bottom:6px;font-size:11px;border-left:3px solid;transition:background .15s}
+.pos-item:hover{background:var(--p3)}
 .pos-item.buy{border-color:var(--up)}.pos-item.sell{border-color:var(--dn)}
-.pos-item .top{display:flex;justify-content:space-between;margin-bottom:3px}
+.pos-item .top{display:flex;justify-content:space-between;margin-bottom:4px}
 .pos-item .top b{font-size:12px}
 .pos-item .pl.up{color:var(--up)}.pos-item .pl.dn{color:var(--dn)}
-.pos-item .acts{display:flex;gap:4px;margin-top:4px}
-.pos-item .acts button{flex:1;background:var(--l);border:0;color:var(--t);padding:3px;border-radius:3px;cursor:pointer;font-size:10px}
+.pos-item .acts{display:flex;gap:4px;margin-top:6px}
+.pos-item .acts button{flex:1;background:var(--l);border:0;color:var(--t);padding:4px;border-radius:4px;cursor:pointer;font-size:10px;transition:background .15s}
 .pos-item .acts button:hover{background:#484f58}
 .pos-item .acts button.close:hover{background:var(--dn)}
 
 /* Bottom */
 #box{grid-area:x;display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;background:var(--p2);border-bottom:1px solid var(--l)}
-.tabs button{background:none;border:0;border-right:1px solid var(--l);color:var(--m);padding:7px 16px;cursor:pointer;font:inherit;font-size:12px}
+.tabs button{background:none;border:0;border-right:1px solid var(--l);color:var(--m);padding:8px 18px;cursor:pointer;font:inherit;font-size:12px;transition:all .15s}
+.tabs button:hover{color:var(--t)}
 .tabs button.on{background:var(--p);color:var(--t);border-bottom:2px solid var(--ac)}
 .sum{padding:6px 12px;border-bottom:1px solid var(--l);display:flex;gap:16px;flex-wrap:wrap;font-weight:600;font-size:11px}
 .sum span small{font-weight:400;color:var(--m);margin-right:4px}
 #bb{overflow:auto;flex:1}
+#bb::-webkit-scrollbar{width:6px;height:6px}
+#bb::-webkit-scrollbar-thumb{background:var(--l);border-radius:3px}
 #bb table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}
-#bb th{position:sticky;top:0;background:var(--p2);color:var(--m);font-weight:400;text-align:left;padding:6px 10px;z-index:1}
-#bb td{padding:6px 10px;border-bottom:1px solid #21262d}
+#bb th{position:sticky;top:0;background:var(--p2);color:var(--m);font-weight:400;text-align:left;padding:7px 10px;z-index:1}
+#bb td{padding:7px 10px;border-bottom:1px solid #21262d}
 #bb tr.r:hover{background:var(--p2)}#bb tr.on{background:#1f6feb44}
 .up{color:var(--up)}.dn{color:var(--dn)}.empty{color:var(--m);text-align:center!important;padding:20px!important}
 .log{padding:8px 12px;color:var(--m);font-size:11px}
 .log .e{color:var(--dn)}.log .ok{color:var(--up)}.log .wn{color:var(--wa)}
-.x{background:none;border:0;color:var(--m);cursor:pointer;font-size:14px;padding:0 4px}.x:hover{color:var(--dn)}
-.rules-card{background:var(--p2);border-radius:6px;padding:14px;margin:10px;font-size:12px}
-.rules-card h3{margin:0 0 10px;font-size:13px;color:var(--ac)}
-.rules-card .r{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--l)}
+.x{background:none;border:0;color:var(--m);cursor:pointer;font-size:14px;padding:0 4px;transition:color .15s}.x:hover{color:var(--dn)}
+.rules-card{background:var(--p2);border-radius:8px;padding:16px;margin:10px;font-size:12px}
+.rules-card h3{margin:0 0 12px;font-size:13px;color:var(--ac)}
+.rules-card .r{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--l)}
 .rules-card .r:last-child{border-bottom:0}
 .rules-card .r b{color:var(--t)}
 .rules-card .ok{color:var(--up)}.rules-card .bad{color:var(--dn)}.rules-card .warn{color:var(--wa)}
-#logout{background:none;border:1px solid var(--l);color:var(--m);padding:5px 10px;border-radius:3px;cursor:pointer;font:11px "Segoe UI";flex-shrink:0}
+#logout{background:none;border:1px solid var(--l);color:var(--m);padding:5px 12px;border-radius:6px;cursor:pointer;font:11px "Segoe UI";flex-shrink:0;transition:all .15s}
 #logout:hover{color:var(--dn);border-color:var(--dn)}
 #user-badge{color:var(--m);font-size:11px;display:flex;align-items:center;gap:6px;flex-shrink:0}
 #fav-tfs{display:flex;gap:2px}
 #more-tfs{position:relative}
-#more-tfs .pop-tfs{position:absolute;top:36px;left:0;background:var(--p2);border:1px solid var(--l);border-radius:6px;padding:6px;display:none;grid-template-columns:repeat(3,1fr);gap:4px;z-index:20;box-shadow:0 12px 30px #000a;min-width:220px}
+#more-tfs .pop-tfs{position:absolute;top:36px;left:0;background:var(--p2);border:1px solid var(--l);border-radius:8px;padding:8px;display:none;grid-template-columns:repeat(3,1fr);gap:4px;z-index:20;box-shadow:0 16px 40px #000c;min-width:220px}
 #more-tfs.open .pop-tfs{display:grid}
-#more-tfs .pop-tfs button{background:var(--p);border:1px solid var(--l);color:var(--t);padding:6px 10px;border-radius:3px;cursor:pointer;font:inherit;font-size:11px}
+#more-tfs .pop-tfs button{background:var(--p);border:1px solid var(--l);color:var(--t);padding:6px 10px;border-radius:4px;cursor:pointer;font:inherit;font-size:11px;transition:all .15s}
 #more-tfs .pop-tfs button:hover{background:var(--l)}
 #more-tfs .pop-tfs button.on{background:#1f6feb;border-color:var(--ac);color:#fff}
 @media(max-width:1100px){.app{grid-template-columns:1fr;grid-template-rows:auto auto 440px 300px auto;grid-template-areas:"b" "l" "c" "r" "x"}body{overflow:auto;height:auto}.app{height:auto}#left{max-height:400px}#right{max-height:400px}}
@@ -154,10 +165,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
   <details><summary>⚙</summary>
     <div class="pop">
       <p style="margin:0;color:var(--m);font-size:11px;line-height:1.5">API keys server side se aati hain (Vercel env vars). Yahan sirf toggles hain.</p>
-      <label class="chk"><input type="checkbox" id="eFh">Finnhub</label>
-      <label class="chk"><input type="checkbox" id="eTd">Twelve Data</label>
-      <label class="chk"><input type="checkbox" id="eDv">Deriv (no key)</label>
-      <label class="chk"><input type="checkbox" id="eBn">Binance crypto (no key)</label>
+      <label class="chk"><input type="checkbox" id="eFh"> Finnhub</label>
+      <label class="chk"><input type="checkbox" id="eTd"> Twelve Data</label>
+      <label class="chk"><input type="checkbox" id="eDv"> Deriv (no key)</label>
+      <label class="chk"><input type="checkbox" id="eBn"> Binance crypto (no key)</label>
       <button class="bt" id="apply">Save and reconnect</button>
       <button class="bt" id="simb">Simulated prices: OFF</button>
       <button class="bt" id="cleardraw">Clear all drawings</button>
@@ -249,7 +260,7 @@ $('logout').onclick=()=>{sessionStorage.clear();location.href='/'};
 /* ---------- Config from server ---------- */
 const SERVER_CFG=(()=>{try{return JSON.parse(sessionStorage.getItem('wd_cfg')||'{}')}catch(e){return{}}})();
 
-/* ---------- Symbols (extensible) ---------- */
+/* ---------- Symbols ---------- */
 const ALL_SYMS=[
  {s:'EURUSD',k:'fx',d:5,pip:1e-4,t:'q',base:1.0850,fh:'OANDA:EUR_USD',td:'EUR/USD',dv:'frxEURUSD'},
  {s:'GBPUSD',k:'fx',d:5,pip:1e-4,t:'q',base:1.2650,fh:'OANDA:GBP_USD',td:'GBP/USD',dv:'frxGBPUSD'},
@@ -268,7 +279,7 @@ const ALL_SYMS=[
 ALL_SYMS.forEach(m=>{if(!m.sp)m.sp=m.pip*(m.t==='g'?3:1.2)});
 const SYM_MAP=Object.fromEntries(ALL_SYMS.map(m=>[m.s,m]));
 
-/* Watchlist — persisted, user can add/remove */
+/* Watchlist */
 const DEF_WATCH=['EURUSD','GBPUSD','USDJPY','XAUUSD','BTCUSD','ETHUSD'];
 let WATCH=JSON.parse(localStorage.getItem('wd_watch')||'null')||DEF_WATCH;
 const saveWatch=()=>localStorage.setItem('wd_watch',JSON.stringify(WATCH));
@@ -291,7 +302,7 @@ let cur=WATCH[0]||'EURUSD',bt=1,dirty=true,sim=false,simT=null,tool='cursor',sel
 const LOG=[];
 function flog(msg,c){LOG.unshift({t:new Date().toLocaleTimeString(),msg,c:c||''});LOG.length=Math.min(LOG.length,80);dirty=true}
 
-/* ---------- persistence ---------- */
+/* persistence */
 const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const fresh=n=>({start:n,bal:n,dayStart:n,day:today(),pos:[],hist:[],pending:[],locked:'',id:1});
@@ -391,7 +402,7 @@ function order(dir,opts){
   saveS();dirty=true;
 }
 
-/* ---------- data providers (unchanged internals) ---------- */
+/* ---------- data providers ---------- */
 const FRESH=12000;
 const ORDER={fx:['finnhub','twelve','deriv'],cr:['binance','deriv']};
 const DERIV_URLS=['wss://api.derivws.com/trading/v1/options/ws/public','wss://ws.derivws.com/websockets/v3?app_id=1089'];
@@ -703,7 +714,7 @@ function setLine(o,kind,y){
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   const G=V.g;if(!G||e.button!==0)return;const{x,y}=pos(e);cv.setPointerCapture(e.pointerId);
-  if(x>G.cw){// right price axis — price zoom drag
+  if(x>G.cw){
     drag={k:'pzoom',y0:y,center:G.YP(y),zoom0:V.pZoom};
     return;
   }
@@ -762,7 +773,6 @@ cv.addEventListener('wheel',e=>{
   const G=V.g;if(!G)return;
   const{x,y}=pos(e);
   if(x>G.cw||e.ctrlKey){
-    // price zoom
     const dy=e.deltaY>0?-1:1;
     V.pZoom=Math.max(0.2,Math.min(20,V.pZoom*(1+dy*0.08)));
     V.pCenter=G.YP(y);
@@ -806,9 +816,7 @@ const TIPS={
 };
 $('tools').innerHTML=Object.keys(ICONS).map(k=>`<button class="ib" data-t="${k}" title="${TIPS[k]}" aria-label="${TIPS[k]}"><svg viewBox="0 0 20 20">${ICONS[k]}</svg></button>`).join('');
 function renderTfs(){
-  // favorites row
   $('fav-tfs').innerHTML=FAV_TFS.map(n=>`<button class="tfb ${TF_MAP[n]===tf?'on':''}" data-f="${TF_MAP[n]}" title="${n}">${n}</button>`).join('');
-  // popup all
   $('pop-tfs').innerHTML=ALL_TFS.map(t=>`<button class="${t.v===tf?'on':''}" data-f="${t.v}" title="${t.n}">${t.n}</button>`).join('');
 }
 function setTool(t){tool=t;document.querySelectorAll('#tools .ib').forEach(b=>b.classList.toggle('on',b.dataset.t===t));cv.style.cursor='crosshair'}
@@ -820,7 +828,6 @@ $('fav-tfs').onclick=e=>{const b=e.target.closest('.tfb');if(!b)return;setTf(+b.
 $('pop-tfs').onclick=e=>{const b=e.target.closest('button');if(!b)return;setTf(+b.dataset.f);$('more-tfs').classList.remove('open')};
 $('more-tf-btn').onclick=e=>{e.stopPropagation();$('more-tfs').classList.toggle('open')};
 document.addEventListener('click',e=>{if(!e.target.closest('#more-tfs'))$('more-tfs').classList.remove('open')});
-// long-press favorite: toggle
 $('fav-tfs').addEventListener('contextmenu',e=>{
   e.preventDefault();
   const b=e.target.closest('.tfb');if(!b)return;
@@ -901,7 +908,7 @@ function updateRisk(){
   const m=SYM_MAP[sym];if(!m)return;
   const entry=+$('o-entry').value||px[sym]||0;
   const sl=+$('o-sl').value||0,tp=+$('o-tp').value||0;
-  const riskDollars=sl&&entry?Math.abs(entry-sl)/m.pip*10*lots:0; // approx
+  const riskDollars=sl&&entry?Math.abs(entry-sl)/m.pip*10*lots:0;
   const rewDollars=tp&&entry?Math.abs(tp-entry)/m.pip*10*lots:0;
   const rr=riskDollars>0?rewDollars/riskDollars:0;
   const mg=margin(sym,lots,entry||m.base);
@@ -912,7 +919,6 @@ function updateRisk(){
     <div class="r"><span>Risk</span><b class="dn">${usd(riskDollars)}</b></div>
     <div class="r"><span>Reward</span><b class="up">${usd(rewDollars)}</b></div>
     <div class="r"><span>R:R</span><b>${rr?('1:'+rr.toFixed(2)):'—'}</b></div>`;
-  // preview on chart
   const el=$('risk-preview');if(el){
     const slp=+$('slp').value||0,tpp=+$('tpp').value||0;
     const risk=slp?slp*10*lots:0,rew=tpp?tpp*10*lots:0;
@@ -1016,7 +1022,6 @@ function render(){
   $('bMd').style.width=Math.min(100,ml/(S.start*.10)*100)+'%';
   const b=$('banner');b.style.display=S.locked?'block':'none';b.textContent=S.locked;
   $('sum').innerHTML=`<span><small>Balance:</small>${usd(S.bal)}</span><span><small>Equity:</small>${usd(eq)}</span><span><small>Margin:</small>${usd(used)}</span><span><small>Free:</small>${usd(eq-used)}</span><span><small>Level:</small>${used?(eq/used*100).toFixed(1)+'%':'–'}</span><span class="${fl>=0?'up':'dn'}"><small>Floating:</small>${usd(fl)}</span><span><small>Open:</small>${S.pos.length}</span><span><small>Pending:</small>${S.pending.length}</span>`;
-  // tabs
   let h='';
   if(bt===1){
     h='<table><tr><th>Symbol</th><th>Ticket</th><th>Time</th><th>Type</th><th>Volume</th><th>Price</th><th>S/L</th><th>T/P</th><th>Price</th><th>Profit</th><th></th></tr>';
@@ -1037,8 +1042,6 @@ function render(){
     h+='</table>';
   }
   else {
-    // Rules tab
-    const eq0=S.start;
     const rule=(label,cur,tgt,state)=>{const ok=state==='ok',bad=state==='bad',warn=state==='warn';
       return `<div class="r"><span>${label}</span><b class="${ok?'ok':bad?'bad':warn?'warn':''}">${cur}${tgt?' / '+tgt:''}</b></div>`;
     };
@@ -1071,13 +1074,11 @@ function render(){
     </div>`;
   }
   $('bb').innerHTML=h;
-  // pending cancel in trade tab
   $('bb').querySelectorAll('[data-pc]').forEach(b=>b.onclick=(ev)=>{ev.stopPropagation();S.pending=S.pending.filter(q=>q.id!==+b.dataset.pc);saveS();dirty=true});
   renderPositions();
   updateRisk();
   saveS();
 }
-function renderFeeds(){} // disabled — no provider info shown
 
 /* ---------- boot ---------- */
 $('eFh').checked=CFG.on.finnhub;$('eTd').checked=CFG.on.twelve;$('eDv').checked=CFG.on.deriv;$('eBn').checked=CFG.on.binance;
