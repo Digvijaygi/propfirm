@@ -268,100 +268,32 @@ function order(dir,o){
 /* ---------- Data: Deriv (FX/indices/crypto ticks + candles) & Binance (crypto trades) ---------- */
 const DERIV='wss://ws.derivws.com/websockets/v3?app_id=1089',FRESH=12000;
 const BYD=Object.fromEntries(SYMS.map(m=>[m.dv,m])),BYB=Object.fromEntries(SYMS.filter(m=>m.bn).map(m=>[m.bn,m]));
-const ST={dv:{ws:null,retry:0,t:null,hb:null,last:0,subbed:{}},bn:{ws:null,retry:0,t:null,last:0}},LS={};let HQ={},pingT=0,pingMs=null;
+const ST={dv:{ws:null,retry:0,t:null,hb:null,last:0},bn:{ws:null,retry:0,t:null,last:0}},LS={};let HQ={},pingT=0,pingMs=null;
 const key=(s,g)=>s+'|'+g;
 function ingest(n,s,p){const now=Date.now();ST[n].last=now;LS[n+s]=now;if(!(p>0))return;if(n==='dv'&&SM[s].bn&&now-(LS['bn'+s]||0)<FRESH)return;src[s]=n;tick(s,p)}
 function reqHist(s,g){const w=ST.dv.ws,m=SM[s],k=key(s,g||tf);if(!w||w.readyState!==1||HQ[k])return;HQ[k]=1;
-  try{w.send(JSON.stringify({ticks_history:m.dv,style:'candles',granularity:g||tf,count:600,end:'latest',req_id:1000+SYMS.indexOf(m)*100+(g||tf)/60%97}))}catch(e){}}
+  w.send(JSON.stringify({ticks_history:m.dv,style:'candles',granularity:g||tf,count:600,end:'latest',req_id:1000+SYMS.indexOf(m)*100+(g||tf)/60%97}))}
 function seed(dv,g,cd){const m=BYD[dv];if(!m||!cd||!cd.length)return;const k=key(m.s,g);
   const sd=cd.map(c=>({t:c.epoch,o:+c.open,h:+c.high,l:+c.low,c:+c.close})),lt=sd[sd.length-1].t,live=(C[k]||[]).filter(c=>c.t>=lt);
   if(live.length&&live[0].t===lt){const x=sd[sd.length-1],y=live[0];x.h=Math.max(x.h,y.h);x.l=Math.min(x.l,y.l);x.c=y.c;live.shift()}
   C[k]=sd.concat(live);if(px[m.s]==null)px[m.s]=sd[sd.length-1].c;VER.v++;dirty=true}
-
-/* FIXED: subscribe ONLY to watchlist symbols, in small batches with delay */
-let subTimer=null;
-function subTicks(ws){
-  const p=ST.dv;if(!ws||ws.readyState!==1)return;
-  // unsubscribe old ones not in watch
-  Object.keys(p.subbed).forEach(dv=>{
-    if(!WATCH.some(s=>SM[s].dv===dv)){
-      try{ws.send(JSON.stringify({forget:dvv=s=>s, subscribe:0}))}catch(e){}
-      try{ws.send(JSON.stringify({forget:p.subbed[dv],subscribe:0}))}catch(e){}
-      delete p.subbed[dv];
-    }
-  });
-  clearTimeout(subTimer);
-  const todo=WATCH.filter(s=>!p.subbed[SM[s].dv]&&SM[s].dv);
-  let i=0;
-  function next(){
-    if(i>=todo.length)return;
-    const s=todo[i++],dv=SM[s].dv;
-    try{ws.send(JSON.stringify({ticks:dv,subscribe:1}));p.subbed[dv]=dv}catch(e){}
-    subTimer=setTimeout(next,250); // stagger 250ms per symbol to avoid rate-limit drop
-  }
-  next();
-}
-
 function connDeriv(){
-  const p=ST.dv;clearTimeout(p.t);clearInterval(p.hb);
-  try{if(p.ws){try{p.ws.onclose=null;p.ws.close()}catch(e){}}}catch(e){}
-  let ws;try{ws=new WebSocket(DERIV)}catch(e){p.t=setTimeout(connDeriv,3000);return}
-  p.ws=ws;
-  ws.onopen=()=>{
-    p.retry=0;p.subbed={};flog('Deriv connected.','ok');
-    subTicks(ws);
-    // request history for current symbol only
-    reqHist(cur,tf);reqHist(cur,86400);
-    // heartbeat
-    p.hb=setInterval(()=>{
-      if(ws.readyState===1){pingT=performance.now();try{ws.send(JSON.stringify({ping:1}))}catch(e){}}
-    },5000);
-  };
-  ws.onmessage=e=>{
-    try{
-      const d=JSON.parse(e.data);
-      if(d.error){
-        flog('Deriv: '+(d.error.message||d.error.code),'e');
-        // if subscription is being rate-limited, backoff
-        if(/rate|subscri|limit/i.test(d.error.message||'')){
-          clearInterval(p.hb);try{ws.close()}catch(e){}
-        }
-        return;
-      }
-      if(d.msg_type==='tick'&&d.tick){const m=BYD[d.tick.symbol];if(m)ingest('dv',m.s,+d.tick.quote)}
-      else if(d.msg_type==='candles'&&d.candles){
-        const r=d.echo_req||{};seed(r.ticks_history,r.granularity,d.candles);
-      }
-      else if(d.msg_type==='ping'||d.ping){pingMs=Math.round(performance.now()-pingT)}
-    }catch(x){}
-  };
-  ws.onclose=()=>{
-    if(p.ws!==ws)return;
-    clearInterval(p.hb);p.subbed={};
-    const delay=Math.min(20000,1500*Math.pow(2,Math.min(p.retry,4)));
-    p.retry++;
-    flog('Deriv disconnected. Retrying in '+(delay/1000).toFixed(1)+'s…','wn');
-    p.t=setTimeout(connDeriv,delay);
-  };
-  ws.onerror=()=>{/* onclose will handle */};
-}
-
+  const p=ST.dv;clearTimeout(p.t);clearInterval(p.hb);let ws;try{ws=new WebSocket(DERIV)}catch(e){return}p.ws=ws;
+  ws.onopen=()=>{p.retry=0;flog('Deriv connected.','ok');HQ={};SYMS.forEach(m=>ws.send(JSON.stringify({ticks:m.dv,subscribe:1})));reqHist(cur,tf);reqHist(cur,86400);
+    p.hb=setInterval(()=>{if(ws.readyState===1){pingT=performance.now();ws.send('{"ping":1}')}},4000)};
+  ws.onmessage=e=>{try{const d=JSON.parse(e.data);
+    if(d.error){flog('Deriv: '+(d.error.message||d.error.code),'e');return}
+    if(d.tick){const t=d.tick,m=BYD[t.symbol];if(m)ingest('dv',m.s,+t.quote)}
+    else if(d.candles){const r=d.echo_req||{};seed(r.ticks_history,r.granularity,d.candles)}
+    else if(d.msg_type==='ping'||d.ping){pingMs=Math.round(performance.now()-pingT)}}catch(x){}};
+  ws.onclose=()=>{if(p.ws!==ws)return;clearInterval(p.hb);flog('Deriv disconnected. Retrying.','wn');p.t=setTimeout(connDeriv,Math.min(30000,1500*Math.pow(2,p.retry++)))};
+  ws.onerror=()=>{}}
 function connBinance(){
-  const p=ST.bn;clearTimeout(p.t);
-  try{if(p.ws){try{p.ws.onclose=null;p.ws.close()}catch(e){}}}catch(e){}
-  let ws;try{ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+SYMS.filter(m=>m.bn).map(m=>m.bn+'@trade').join('/'))}catch(e){p.t=setTimeout(connBinance,3000);return}
-  p.ws=ws;
+  const p=ST.bn;clearTimeout(p.t);let ws;try{ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+SYMS.filter(m=>m.bn).map(m=>m.bn+'@trade').join('/'))}catch(e){return}p.ws=ws;
   ws.onopen=()=>{p.retry=0;flog('Binance connected.','ok')};
   ws.onmessage=e=>{try{const t=JSON.parse(e.data).data,m=t&&BYB[String(t.s).toLowerCase()];if(m)ingest('bn',m.s,+t.p)}catch(x){}};
-  ws.onclose=()=>{
-    if(p.ws!==ws)return;
-    const delay=Math.min(20000,1500*Math.pow(2,Math.min(p.retry,4)));
-    p.retry++;
-    flog('Binance disconnected. Retrying in '+(delay/1000).toFixed(1)+'s…','wn');
-    p.t=setTimeout(connBinance,delay);
-  };
-  ws.onerror=()=>{};
-}
+  ws.onclose=()=>{if(p.ws!==ws)return;flog('Binance disconnected. Retrying.','wn');p.t=setTimeout(connBinance,Math.min(30000,1500*Math.pow(2,p.retry++)))};
+  ws.onerror=()=>{}}
 
 /* ---------- Indicators ---------- */
 function ema(a,n){const k=2/(n+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];o.push(i<n-1?null:e)}return o}
@@ -536,10 +468,10 @@ document.addEventListener('touchend',e=>{if(!mq.matches)return;const t=e.changed
   if(dx>70&&Math.abs(dx)>Math.abs(dy)*1.5&&el.closest('#rp'))lay('rp',0);else if(dy>70&&Math.abs(dy)>Math.abs(dx)*1.5&&el.closest('#bot'))lay('bot',0)},{passive:true});
 
 /* ---------- Symbol tabs ---------- */
-function selectSym(s){cur=s;sel=-1;sv('sym',s);reqHist(s,tf);reqHist(s,86400);subTicks(ST.dv.ws);dirty=true}
+function selectSym(s){cur=s;sel=-1;sv('sym',s);reqHist(s,tf);reqHist(s,86400);dirty=true}
 function renderTabs(){setH($('tabs'),WATCH.map(s=>`<div class="tab ${s===cur?'on':''}" data-s="${s}"><i>★</i>${s}<u data-rm="${s}">✕</u></div>`).join('')+'<div class="tab" data-add="1">＋</div>')}
 $('tabs').onclick=e=>{const rm=e.target.closest('[data-rm]');
-  if(rm){if(WATCH.length>1){WATCH=WATCH.filter(x=>x!==rm.dataset.rm);sv('watch',WATCH);if(cur===rm.dataset.rm)selectSym(WATCH[0]);subTicks(ST.dv.ws)}return}
+  if(rm){if(WATCH.length>1){WATCH=WATCH.filter(x=>x!==rm.dataset.rm);sv('watch',WATCH);if(cur===rm.dataset.rm)selectSym(WATCH[0])}return}
   if(e.target.closest('[data-add]')){const av=SYMS.map(m=>m.s).filter(s=>!WATCH.includes(s));if(!av.length)return alert('All symbols are already open.');const s=(prompt('Add symbol ('+av.join(', ')+'):')||'').toUpperCase();if(SM[s]&&!WATCH.includes(s)){WATCH.push(s);sv('watch',WATCH);selectSym(s)}return}
   const t=e.target.closest('.tab');if(t&&t.dataset.s)selectSym(t.dataset.s)};
 
