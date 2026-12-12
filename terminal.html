@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>Apex Trading – WebTerminal</title>
+<title>Apex Trading – WebTerminal (Fixed)</title>
 <style>
 :root{--g:#22c55e;--r:#ef4444;--b:#3b82f6;--a:#f5b83d;--t:#e8eefc;--m:#8a97b2;--ln:rgba(255,255,255,.12)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -83,6 +83,8 @@ tr.r:hover{background:rgba(255,255,255,.05)}.bg{background:#22c55e33;color:var(-
 .card{background:rgba(0,0,0,.25);border:1px solid var(--ln);border-radius:10px;padding:10px;margin:8px}.card .r{display:flex;justify-content:space-between;padding:5px 0}
 .log{padding:8px 14px;color:var(--m)}.log .e{color:var(--r)}.log .ok{color:var(--g)}.log .wn{color:var(--a)}
 #bd{display:none;position:fixed;inset:0;background:#0008;z-index:35}
+#debug{position:fixed;bottom:10px;right:10px;z-index:999;background:#000c;color:#0f0;padding:8px;border-radius:6px;font:10px monospace;max-width:400px;max-height:200px;overflow:auto;display:none}
+#debug.show{display:block}
 @media(max-width:1100px){.tcards,.pillx{display:none}}
 @media(max-width:900px){
 #stats{display:flex;overflow-x:auto;scrollbar-width:none}.sc{min-width:150px}
@@ -107,6 +109,7 @@ tr.r:hover{background:rgba(255,255,255,.05)}.bg{background:#22c55e33;color:var(-
   <span class="mu"><span id="ping">–</span></span>
   <span class="pill"><span class="dot" id="sd"></span><span id="sl">Connecting</span></span>
   <button class="ib" id="fs" title="Fullscreen"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+  <button class="ib" id="dbg" title="Debug">🐞</button>
   <button class="ib" id="avatar" title="Logout"><span class="pill" id="av" style="padding:4px 9px;border-radius:50%"></span></button>
 </header>
 
@@ -170,6 +173,7 @@ tr.r:hover{background:rgba(255,255,255,.05)}.bg{background:#22c55e33;color:var(-
 </section>
 </div>
 <div id="bd"></div>
+<div id="debug"></div>
 
 <script>
 'use strict';
@@ -181,6 +185,7 @@ const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(UK+k));return v==nu
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}},setT=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 $('av').textContent=(USER.name||'U')[0].toUpperCase();$('avatar').onclick=()=>{if(confirm('Logout?')){sessionStorage.clear();location.href='/'}};
 $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+$('dbg').onclick=()=>$('debug').classList.toggle('show');
 
 /* ---------- Symbols ---------- */
 const SYMS=[
@@ -203,7 +208,12 @@ UI.lay=Object.assign({stats:1,tools:1,qo:1,rp:1,bot:1},UI.lay);
 const saveUI=()=>sv('ui',UI);
 const px={},prev={},open0={},C={},src={},VER={v:0};
 let bt=1,dirty=true,tool='cursor',sel=-1,drag=null;
-const LOG=[],flog=(m,c)=>{LOG.unshift({t:new Date().toLocaleTimeString(),m,c:c||''});LOG.length=Math.min(LOG.length,80);dirty=true};
+const LOG=[],flog=(m,c)=>{LOG.unshift({t:new Date().toLocaleTimeString(),m,c:c||''});LOG.length=Math.min(LOG.length,80);dirty=true;dbg(m,c)};
+
+/* Debug console */
+const dbgLines=[];
+function dbg(msg,cls){const d=new Date().toLocaleTimeString();dbgLines.unshift('['+d+'] '+msg);if(dbgLines.length>50)dbgLines.pop();
+  const el=$('debug');if(el)el.innerHTML=dbgLines.map(l=>`<div style="color:${l.includes('ERROR')||l.includes('err')?'#f44':l.includes('✓')?'#0f0':'#ccc'}">${l}</div>`).join('')}
 
 /* ---------- State ---------- */
 const fresh=n=>({start:n,bal:n,dayStart:n,day:today(),pos:[],hist:[],pending:[],locked:'',id:8842100});
@@ -248,7 +258,7 @@ function tick(s,p){
     if(o.sl&&(B?c<=o.sl:c>=o.sl))return closePos(o.id,'SL',o.sl);if(o.tp&&(B?c>=o.tp:c<=o.tp))return closePos(o.id,'TP',o.tp);
     if(o.tr&&o.sl){const n=+(B?c-o.tr:c+o.tr).toFixed(SM[s].d);if(B?n>o.sl:n<o.sl)o.sl=n}});
   checkRules();dirty=true}
-function msg(t){const m=$('msg');m.textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>m.textContent='',4500)}
+function msg(t){const m=$('msg');m.textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>m.textContent='',4500);dbg('MSG: '+t)}
 function order(dir,o){
   o=o||{};if(S.locked)return msg('Account locked: '+S.locked);
   const sym=cur,m=SM[sym],type=o.type||'market',k=dir==='BUY'?1:-1,lots=Math.round(UI.lots*100)/100;
@@ -265,35 +275,164 @@ function order(dir,o){
   else S.pending.push({id,s:sym,dir,type,lots,price:ep,sl,tp,tr,time:new Date().toLocaleString()});
   flog('#'+id+' '+type+' '+dir+' '+lots+' '+sym+' @ '+fmt(sym,ep),'ok');saveS();dirty=true}
 
-/* ---------- Data: Deriv (FX/indices/crypto ticks + candles) & Binance (crypto trades) ---------- */
-const DERIV='wss://ws.derivws.com/websockets/v3?app_id=1089',FRESH=12000;
+/* ---------- Data: Deriv + Binance with proper retry ---------- */
+const DERIV_URLS=[
+  'wss://ws.derivws.com/websockets/v3?app_id=1089',
+  'wss://ws.binaryws.com/websockets/v3?app_id=1089',
+  'wss://api.deriv.com/websockets/v3?app_id=1089'
+];
+const FRESH=15000;
 const BYD=Object.fromEntries(SYMS.map(m=>[m.dv,m])),BYB=Object.fromEntries(SYMS.filter(m=>m.bn).map(m=>[m.bn,m]));
-const ST={dv:{ws:null,retry:0,t:null,hb:null,last:0},bn:{ws:null,retry:0,t:null,last:0}},LS={};let HQ={},pingT=0,pingMs=null;
+const ST={
+  dv:{ws:null,retry:0,t:null,hb:null,last:0,urlIdx:0,connected:false},
+  bn:{ws:null,retry:0,t:null,last:0,connected:false}
+};
+const LS={};let HQ={},pingT=0,pingMs=null;
 const key=(s,g)=>s+'|'+g;
-function ingest(n,s,p){const now=Date.now();ST[n].last=now;LS[n+s]=now;if(!(p>0))return;if(n==='dv'&&SM[s].bn&&now-(LS['bn'+s]||0)<FRESH)return;src[s]=n;tick(s,p)}
-function reqHist(s,g){const w=ST.dv.ws,m=SM[s],k=key(s,g||tf);if(!w||w.readyState!==1||HQ[k])return;HQ[k]=1;
-  w.send(JSON.stringify({ticks_history:m.dv,style:'candles',granularity:g||tf,count:600,end:'latest',req_id:1000+SYMS.indexOf(m)*100+(g||tf)/60%97}))}
-function seed(dv,g,cd){const m=BYD[dv];if(!m||!cd||!cd.length)return;const k=key(m.s,g);
-  const sd=cd.map(c=>({t:c.epoch,o:+c.open,h:+c.high,l:+c.low,c:+c.close})),lt=sd[sd.length-1].t,live=(C[k]||[]).filter(c=>c.t>=lt);
-  if(live.length&&live[0].t===lt){const x=sd[sd.length-1],y=live[0];x.h=Math.max(x.h,y.h);x.l=Math.min(x.l,y.l);x.c=y.c;live.shift()}
-  C[k]=sd.concat(live);if(px[m.s]==null)px[m.s]=sd[sd.length-1].c;VER.v++;dirty=true}
+
+function ingest(n,s,p){
+  const now=Date.now();ST[n].last=now;LS[n+s]=now;
+  if(!(p>0))return;
+  if(n==='dv'&&SM[s].bn&&now-(LS['bn'+s]||0)<FRESH)return;
+  src[s]=n;tick(s,p);
+}
+
+function reqHist(s,g){
+  const w=ST.dv.ws;
+  if(!w||w.readyState!==1)return;
+  const m=SM[s];if(!m||!m.dv)return;
+  const gran=g||tf;
+  const k=key(s,gran);
+  if(HQ[k])return;
+  HQ[k]=1;
+  const reqId=1000+SYMS.indexOf(m)*100+(gran%1000);
+  const payload={ticks_history:m.dv,style:'candles',granularity:gran,count:300,end:'latest',req_id:reqId};
+  try{w.send(JSON.stringify(payload));dbg('→ hist '+m.dv+' '+gran+'s req='+reqId)}catch(e){dbg('ERROR send hist: '+e.message)}
+}
+
+function seed(dv,g,cd){
+  const m=BYD[dv];
+  if(!m||!cd||!cd.length){dbg('ERROR seed: no candles for '+dv);return}
+  const k=key(m.s,g);
+  const sd=cd.map(c=>({t:c.epoch,o:+c.open,h:+c.high,l:+c.low,c:+c.close}));
+  const lt=sd[sd.length-1].t;
+  const live=(C[k]||[]).filter(c=>c.t>=lt);
+  if(live.length&&live[0].t===lt){
+    const x=sd[sd.length-1],y=live[0];
+    x.h=Math.max(x.h,y.h);x.l=Math.min(x.l,y.l);x.c=y.c;
+    live.shift();
+  }
+  C[k]=sd.concat(live);
+  if(px[m.s]==null)px[m.s]=sd[sd.length-1].c;
+  VER.v++;dirty=true;
+  dbg('✓ seeded '+m.s+' '+g+'s: '+sd.length+' candles, last close='+sd[sd.length-1].c);
+}
+
 function connDeriv(){
-  const p=ST.dv;clearTimeout(p.t);clearInterval(p.hb);let ws;try{ws=new WebSocket(DERIV)}catch(e){return}p.ws=ws;
-  ws.onopen=()=>{p.retry=0;flog('Deriv connected.','ok');HQ={};SYMS.forEach(m=>ws.send(JSON.stringify({ticks:m.dv,subscribe:1})));reqHist(cur,tf);reqHist(cur,86400);
-    p.hb=setInterval(()=>{if(ws.readyState===1){pingT=performance.now();ws.send('{"ping":1}')}},4000)};
-  ws.onmessage=e=>{try{const d=JSON.parse(e.data);
-    if(d.error){flog('Deriv: '+(d.error.message||d.error.code),'e');return}
-    if(d.tick){const t=d.tick,m=BYD[t.symbol];if(m)ingest('dv',m.s,+t.quote)}
-    else if(d.candles){const r=d.echo_req||{};seed(r.ticks_history,r.granularity,d.candles)}
-    else if(d.msg_type==='ping'||d.ping){pingMs=Math.round(performance.now()-pingT)}}catch(x){}};
-  ws.onclose=()=>{if(p.ws!==ws)return;clearInterval(p.hb);flog('Deriv disconnected. Retrying.','wn');p.t=setTimeout(connDeriv,Math.min(30000,1500*Math.pow(2,p.retry++)))};
-  ws.onerror=()=>{}}
+  const p=ST.dv;
+  clearTimeout(p.t);clearInterval(p.hb);
+  const url=DERIV_URLS[p.urlIdx%DERIV_URLS.length];
+  dbg('Deriv connecting to '+url);
+  let ws;
+  try{ws=new WebSocket(url)}catch(e){dbg('ERROR Deriv ws: '+e.message);p.t=setTimeout(connDeriv,3000);return}
+  p.ws=ws;p.connected=false;
+  
+  ws.onopen=()=>{
+    p.retry=0;p.connected=true;
+    flog('Deriv connected.','ok');
+    dbg('✓ Deriv OPEN');
+    HQ={};
+    // Subscribe to ticks for all symbols
+    SYMS.forEach(m=>{
+      try{ws.send(JSON.stringify({ticks:m.dv,subscribe:1}))}catch(e){}
+    });
+    // Request historical candles for current symbol
+    setTimeout(()=>{reqHist(cur,tf);reqHist(cur,86400)},300);
+    // Heartbeat
+    p.hb=setInterval(()=>{
+      if(ws.readyState===1){
+        pingT=performance.now();
+        try{ws.send(JSON.stringify({ping:1}))}catch(e){}
+      }
+    },5000);
+  };
+  
+  ws.onmessage=e=>{
+    try{
+      const d=JSON.parse(e.data);
+      if(d.error){
+        dbg('ERROR Deriv: '+(d.error.message||d.error.code));
+        // If subscribe error for a specific symbol, skip it
+        if(d.error.code==='InvalidSymbol')return;
+        return;
+      }
+      if(d.tick){
+        const t=d.tick,m=BYD[t.symbol];
+        if(m)ingest('dv',m.s,+t.quote);
+      }
+      else if(d.candles){
+        const r=d.echo_req||{};
+        const dv=r.ticks_history||(d.echo_req&&d.echo_req.ticks_history);
+        const gran=r.granularity||60;
+        if(dv)seed(dv,gran,d.candles);
+        else dbg('ERROR candles without dv');
+      }
+      else if(d.msg_type==='ping'||d.pong){
+        if(pingT)pingMs=Math.round(performance.now()-pingT);
+      }
+    }catch(x){dbg('ERROR parse: '+x.message)}
+  };
+  
+  ws.onclose=()=>{
+    if(p.ws!==ws)return;
+    p.ws=null;p.connected=false;
+    clearInterval(p.hb);
+    flog('Deriv disconnected. Retrying.','wn');
+    dbg('Deriv CLOSE, retry #'+p.retry);
+    // Rotate URL on each retry
+    p.urlIdx++;
+    p.t=setTimeout(connDeriv,Math.min(20000,1000*Math.pow(1.8,p.retry++)));
+  };
+  
+  ws.onerror=()=>{
+    dbg('ERROR Deriv ws error');
+  };
+}
+
 function connBinance(){
-  const p=ST.bn;clearTimeout(p.t);let ws;try{ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+SYMS.filter(m=>m.bn).map(m=>m.bn+'@trade').join('/'))}catch(e){return}p.ws=ws;
-  ws.onopen=()=>{p.retry=0;flog('Binance connected.','ok')};
-  ws.onmessage=e=>{try{const t=JSON.parse(e.data).data,m=t&&BYB[String(t.s).toLowerCase()];if(m)ingest('bn',m.s,+t.p)}catch(x){}};
-  ws.onclose=()=>{if(p.ws!==ws)return;flog('Binance disconnected. Retrying.','wn');p.t=setTimeout(connBinance,Math.min(30000,1500*Math.pow(2,p.retry++)))};
-  ws.onerror=()=>{}}
+  const p=ST.bn;
+  clearTimeout(p.t);
+  const streams=SYMS.filter(m=>m.bn).map(m=>m.bn+'@trade').join('/');
+  const url='wss://stream.binance.com:9443/stream?streams='+streams;
+  dbg('Binance connecting...');
+  let ws;
+  try{ws=new WebSocket(url)}catch(e){dbg('ERROR Binance ws: '+e.message);return}
+  p.ws=ws;p.connected=false;
+  
+  ws.onopen=()=>{
+    p.retry=0;p.connected=true;
+    flog('Binance connected.','ok');
+    dbg('✓ Binance OPEN');
+  };
+  
+  ws.onmessage=e=>{
+    try{
+      const t=JSON.parse(e.data).data;
+      const m=t&&BYB[String(t.s).toLowerCase()];
+      if(m)ingest('bn',m.s,+t.p);
+    }catch(x){}
+  };
+  
+  ws.onclose=()=>{
+    if(p.ws!==ws)return;
+    p.ws=null;p.connected=false;
+    flog('Binance disconnected. Retrying.','wn');
+    dbg('Binance CLOSE, retry #'+p.retry);
+    p.t=setTimeout(connBinance,Math.min(20000,1000*Math.pow(1.8,p.retry++)));
+  };
+  
+  ws.onerror=()=>{dbg('ERROR Binance ws error')};
+}
 
 /* ---------- Indicators ---------- */
 function ema(a,n){const k=2/(n+1),o=[];let e=a[0];for(let i=0;i<a.length;i++){e=i?a[i]*k+e*(1-k):a[0];o.push(i<n-1?null:e)}return o}
@@ -333,7 +472,22 @@ function draw(ts){
   const m=SM[cur],W=r.width,Ht=r.height,PR=W<500?62:78,PB=22,PT=6,cw=W-PR,chh=Ht-PB-PT;
   g.font='11px Inter,system-ui,sans-serif';g.textBaseline='alphabetic';
   const A=getAgg(),all=A.all,L=all.length;V.hits=[];
-  if(!L){V.g=null;g.fillStyle='#8a97b2';g.fillText('Loading '+cur+' '+TFN[tf]+' data from Deriv…',W<500?50:70,60);return}
+  if(!L){
+    V.g=null;
+    g.fillStyle='#8a97b2';
+    g.font='13px Inter,system-ui';
+    const status=ST.dv.connected?'✓ Deriv connected — loading candles…':'⟳ Connecting to Deriv…';
+    g.fillText(status,W/2-120,60);
+    // Show debug info
+    g.font='11px monospace';
+    g.fillStyle='#6b7280';
+    g.fillText('Symbol: '+cur+' ('+m.dv+') TF: '+TFN[tf],W/2-120,82);
+    g.fillText('Deriv WS: '+(ST.dv.ws?['CONNECTING','OPEN','CLOSING','CLOSED'][ST.dv.ws.readyState]:'null'),W/2-120,100);
+    g.fillText('Binance WS: '+(ST.bn.ws?['CONNECTING','OPEN','CLOSING','CLOSED'][ST.bn.ws.readyState]:'null'),W/2-120,118);
+    g.fillText('History req: '+(HQ[key(cur,tf)]?'sent':'not sent'),W/2-120,136);
+    g.fillText('Cache keys: '+Object.keys(C).join(', '),W/2-120,154);
+    return;
+  }
   const k0=cur+'|'+tf;if(V.key!==k0){V.key=k0;V.off=0;V.slideU=0;V.lastL=L;V.init=false;V.dp=null;V.pZoom=1;V.pCenter=null}
   const slot=cw/V.zoom;
   if(V.lastL&&L>V.lastL){const d=L-V.lastL;if(V.off>.5)V.off+=d;else V.slideU+=d}V.lastL=L;
@@ -447,7 +601,7 @@ function setTool(t){tool=t;$$('#tools .ib').forEach(b=>b.classList.toggle('on',b
 $('tools').onclick=e=>{const b=e.target.closest('.ib');if(!b)return;const t=b.dataset.t;
   if(t==='trash'){if(sel>=0&&D[cur]&&D[cur][sel]){snap();D[cur].splice(sel,1);sel=-1;saveD()}else if(D[cur]&&D[cur].length&&confirm('Delete all drawings on '+cur+'?')){snap();D[cur]=[];saveD()}return}setTool(t)};
 function renderTfs(){setH($('tfs'),TFS.map(([n,v])=>`<button class="tf ${v===tf?'on':''}" data-f="${v}">${n}</button>`).join(''))}
-$('tfs').onclick=e=>{const b=e.target.closest('.tf');if(!b)return;tf=+b.dataset.f;sv('tf',tf);reqHist(cur,tf);dirty=true};
+$('tfs').onclick=e=>{const b=e.target.closest('.tf');if(!b)return;tf=+b.dataset.f;sv('tf',tf);HQ={};reqHist(cur,tf);reqHist(cur,86400);dirty=true};
 const CTN={c:'▥ Candles',l:'⟋ Line',a:'◢ Area'};$('ctype').onclick=()=>{UI.ct=UI.ct==='c'?'l':UI.ct==='l'?'a':'c';$('ctype').textContent=CTN[UI.ct];saveUI()};$('ctype').textContent=CTN[UI.ct];
 $$('.dd>button').forEach(b=>{if(b.id!=='ctype')b.onclick=e=>{e.stopPropagation();const d=b.parentNode,o=d.classList.contains('open');$$('.dd').forEach(x=>x.classList.remove('open'));if(!o)d.classList.add('open')}});
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))$$('.dd').forEach(x=>x.classList.remove('open'))});
@@ -468,7 +622,7 @@ document.addEventListener('touchend',e=>{if(!mq.matches)return;const t=e.changed
   if(dx>70&&Math.abs(dx)>Math.abs(dy)*1.5&&el.closest('#rp'))lay('rp',0);else if(dy>70&&Math.abs(dy)>Math.abs(dx)*1.5&&el.closest('#bot'))lay('bot',0)},{passive:true});
 
 /* ---------- Symbol tabs ---------- */
-function selectSym(s){cur=s;sel=-1;sv('sym',s);reqHist(s,tf);reqHist(s,86400);dirty=true}
+function selectSym(s){cur=s;sel=-1;sv('sym',s);HQ={};reqHist(s,tf);reqHist(s,86400);dirty=true;dbg('selectSym: '+s)}
 function renderTabs(){setH($('tabs'),WATCH.map(s=>`<div class="tab ${s===cur?'on':''}" data-s="${s}"><i>★</i>${s}<u data-rm="${s}">✕</u></div>`).join('')+'<div class="tab" data-add="1">＋</div>')}
 $('tabs').onclick=e=>{const rm=e.target.closest('[data-rm]');
   if(rm){if(WATCH.length>1){WATCH=WATCH.filter(x=>x!==rm.dataset.rm);sv('watch',WATCH);if(cur===rm.dataset.rm)selectSym(WATCH[0])}return}
@@ -544,7 +698,9 @@ function render(){
   setH($('bb'),h)}
 
 /* ---------- Boot ---------- */
-applyLay();setTool('cursor');renderTfs();connDeriv();connBinance();
+applyLay();setTool('cursor');renderTfs();
+dbg('=== BOOTING ===');
+connDeriv();connBinance();
 setInterval(()=>{render()},250);render();requestAnimationFrame(draw);
 </script>
 </body>
