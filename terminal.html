@@ -277,9 +277,7 @@ function order(dir,o){
 
 /* ---------- Data: Deriv + Binance with proper retry ---------- */
 const DERIV_URLS=[
-  'wss://ws.derivws.com/websockets/v3?app_id=1089',
-  'wss://ws.binaryws.com/websockets/v3?app_id=1089',
-  'wss://api.deriv.com/websockets/v3?app_id=1089'
+  'wss://api.derivws.com/trading/v1/options/ws/public'
 ];
 const FRESH=15000;
 const BYD=Object.fromEntries(SYMS.map(m=>[m.dv,m])),BYB=Object.fromEntries(SYMS.filter(m=>m.bn).map(m=>[m.bn,m]));
@@ -354,7 +352,7 @@ function connDeriv(){
         pingT=performance.now();
         try{ws.send(JSON.stringify({ping:1}))}catch(e){}
       }
-    },5000);
+    },30000);
   };
   
   ws.onmessage=e=>{
@@ -362,7 +360,6 @@ function connDeriv(){
       const d=JSON.parse(e.data);
       if(d.error){
         dbg('ERROR Deriv: '+(d.error.message||d.error.code));
-        // If subscribe error for a specific symbol, skip it
         if(d.error.code==='InvalidSymbol')return;
         return;
       }
@@ -389,7 +386,6 @@ function connDeriv(){
     clearInterval(p.hb);
     flog('Deriv disconnected. Retrying.','wn');
     dbg('Deriv CLOSE, retry #'+p.retry);
-    // Rotate URL on each retry
     p.urlIdx++;
     p.t=setTimeout(connDeriv,Math.min(20000,1000*Math.pow(1.8,p.retry++)));
   };
@@ -478,14 +474,11 @@ function draw(ts){
     g.font='13px Inter,system-ui';
     const status=ST.dv.connected?'✓ Deriv connected — loading candles…':'⟳ Connecting to Deriv…';
     g.fillText(status,W/2-120,60);
-    // Show debug info
     g.font='11px monospace';
     g.fillStyle='#6b7280';
     g.fillText('Symbol: '+cur+' ('+m.dv+') TF: '+TFN[tf],W/2-120,82);
     g.fillText('Deriv WS: '+(ST.dv.ws?['CONNECTING','OPEN','CLOSING','CLOSED'][ST.dv.ws.readyState]:'null'),W/2-120,100);
-    g.fillText('Binance WS: '+(ST.bn.ws?['CONNECTING','OPEN','CLOSING','CLOSED'][ST.bn.ws.readyState]:'null'),W/2-120,118);
-    g.fillText('History req: '+(HQ[key(cur,tf)]?'sent':'not sent'),W/2-120,136);
-    g.fillText('Cache keys: '+Object.keys(C).join(', '),W/2-120,154);
+    g.fillText('History req: '+(HQ[key(cur,tf)]?'sent':'not sent'),W/2-120,118);
     return;
   }
   const k0=cur+'|'+tf;if(V.key!==k0){V.key=k0;V.off=0;V.slideU=0;V.lastL=L;V.init=false;V.dp=null;V.pZoom=1;V.pCenter=null}
